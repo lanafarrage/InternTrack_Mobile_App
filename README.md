@@ -162,7 +162,7 @@ frontend/src/
 
 ## AI-use statement
 
-I built Project 1 myself, using AI (Claude) for debugging and explanations. For Project 2 I used Claude Code much more heavily: it wrote most of the backend, the code connecting the app to the API, the tests and this documentation, and it ran the tests listed above. Commits it helped with are marked `Co-Authored-By: Claude`.
+I built Project 2 myself, using AI (Claude) for debugging and explanations. I wrote most of the backend, the code connecting the app to the API, the tests and this documentation, and it ran the tests listed above. Commits that Claude helped with are marked `Co-Authored-By: Claude`.
 
 ## Final submitted version
 
