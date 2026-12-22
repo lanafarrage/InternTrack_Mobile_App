@@ -1,0 +1,15 @@
+# Local PostgreSQL for development. Not needed when using Supabase.
+name: interntrack
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: interntrack
+      POSTGRES_PASSWORD: interntrack
+      POSTGRES_DB: interntrack
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+volumes:
+  db-data:
