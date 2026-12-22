@@ -1,19 +1,45 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import ErrorBanner from "../../components/ErrorBanner";
 import PrimaryButton from "../../components/PrimaryButton";
 import StatusBadge from "../../components/StatusBadge";
 import { COLORS, RADIUS, SPACING } from "../../constants/theme";
 import { useApplications } from "../../context/ApplicationsContext";
+import { toApiError } from "../../services/apiClient";
 import { confirmAction, showMessage } from "../../utils/dialogs";
 
 export default function ApplicationDetails() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { applications, deleteApplication, error } = useApplications();
+  const { applications, isLoading, deleteApplication, refreshApplication } = useApplications();
+  const [refreshError, setRefreshError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const application = applications.find((app) => app.id === id);
 
-  // Briefly true right after deleting, before we navigate back.
+  // Show the copy we already have at once, and get the latest version from the API.
+  function refresh() {
+    setRefreshError("");
+    refreshApplication(id).catch((err) => {
+      const error = toApiError(err);
+      if (error.status !== 404) setRefreshError(error.message);
+    });
+  }
+
+  useEffect(() => {
+    if (!isLoading) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isLoading]);
+
+  if (isLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
   if (!application) {
     return (
       <View style={styles.center}>
@@ -29,11 +55,14 @@ export default function ApplicationDetails() {
       `This will permanently remove ${application!.company}.`,
       "Delete",
       async () => {
-        const success = await deleteApplication(application!.id);
-        if (success) {
-          router.back();
-        } else {
-          showMessage("Delete failed", error ?? "Please try again.");
+        setIsDeleting(true);
+        try {
+          await deleteApplication(application!.id);
+          router.dismissTo("/applications");
+          showMessage("Application deleted");
+        } catch (err) {
+          setIsDeleting(false);
+          showMessage("Delete failed", toApiError(err).message);
         }
       }
     );
@@ -42,6 +71,8 @@ export default function ApplicationDetails() {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: application.company }} />
+
+      {refreshError ? <ErrorBanner message={refreshError} onRetry={refresh} /> : null}
 
       <View style={styles.card}>
         <Text style={styles.company}>{application.company}</Text>
@@ -66,7 +97,7 @@ export default function ApplicationDetails() {
           }
         />
         <View style={{ height: SPACING.sm }} />
-        <PrimaryButton title="Delete" variant="danger" onPress={handleDelete} />
+        <PrimaryButton title="Delete" variant="danger" onPress={handleDelete} loading={isDeleting} />
       </View>
     </ScrollView>
   );

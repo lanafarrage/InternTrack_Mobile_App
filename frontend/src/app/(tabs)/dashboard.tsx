@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import ApplicationCard from "../../components/ApplicationCard";
 import EmptyState from "../../components/EmptyState";
+import ErrorBanner from "../../components/ErrorBanner";
 import PrimaryButton from "../../components/PrimaryButton";
 import StatCard from "../../components/StatCard";
 import { COLORS, SPACING } from "../../constants/theme";
@@ -19,8 +20,8 @@ const STATUS_COLORS: Record<ApplicationStatus, string> = {
 
 export default function Dashboard() {
   const router = useRouter();
-  const { userName } = useAuth();
-  const { applications, isLoading } = useApplications();
+  const { user } = useAuth();
+  const { applications, isLoading, isRefreshing, loadError, reload } = useApplications();
 
   if (isLoading) {
     return (
@@ -40,46 +41,57 @@ export default function Dashboard() {
     .slice(0, 3);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.greeting}>Hello, {userName} 👋</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={reload} />}
+    >
+      <Text style={styles.greeting}>Hello, {user?.name} 👋</Text>
       <Text style={styles.subtitle}>Here is your internship overview.</Text>
 
-      <View style={styles.grid}>
-        <StatCard label="Total" value={applications.length} />
-        {APPLICATION_STATUSES.map((status) => (
-          <StatCard
-            key={status}
-            label={status}
-            value={countFor(status)}
-            accentColor={STATUS_COLORS[status]}
-          />
-        ))}
-      </View>
+      {loadError ? <ErrorBanner message={loadError} onRetry={reload} /> : null}
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Recently added</Text>
-        {applications.length > 0 ? (
-          <Text style={styles.link} onPress={() => router.push("/applications")}>
-            See all
-          </Text>
-        ) : null}
-      </View>
+      {/* If nothing could be loaded, do not show zeros as if they were real totals. */}
+      {loadError && applications.length === 0 ? null : (
+        <>
+          <View style={styles.grid}>
+            <StatCard label="Total" value={applications.length} />
+            {APPLICATION_STATUSES.map((status) => (
+              <StatCard
+                key={status}
+                label={status}
+                value={countFor(status)}
+                accentColor={STATUS_COLORS[status]}
+              />
+            ))}
+          </View>
 
-      {recent.length === 0 ? (
-        <EmptyState
-          title="No applications yet"
-          message="Add your first internship application to start tracking."
-        />
-      ) : (
-        recent.map((app) => (
-          <ApplicationCard
-            key={app.id}
-            application={app}
-            onPress={() =>
-              router.push({ pathname: "/application/[id]", params: { id: app.id } })
-            }
-          />
-        ))
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Recently added</Text>
+            {applications.length > 0 ? (
+              <Text style={styles.link} onPress={() => router.push("/applications")}>
+                See all
+              </Text>
+            ) : null}
+          </View>
+
+          {recent.length === 0 ? (
+            <EmptyState
+              title="No applications yet"
+              message="Add your first internship application to start tracking."
+            />
+          ) : (
+            recent.map((app) => (
+              <ApplicationCard
+                key={app.id}
+                application={app}
+                onPress={() =>
+                  router.push({ pathname: "/application/[id]", params: { id: app.id } })
+                }
+              />
+            ))
+          )}
+        </>
       )}
 
       <PrimaryButton

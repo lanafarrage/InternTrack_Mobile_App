@@ -1,8 +1,9 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import ApplicationCard from "../../components/ApplicationCard";
 import EmptyState from "../../components/EmptyState";
+import ErrorBanner from "../../components/ErrorBanner";
 import FilterChips from "../../components/FilterChips";
 import PrimaryButton from "../../components/PrimaryButton";
 import SearchBar from "../../components/SearchBar";
@@ -15,7 +16,7 @@ const FILTER_OPTIONS: readonly StatusFilter[] = ["All", ...APPLICATION_STATUSES]
 
 export default function Applications() {
   const router = useRouter();
-  const { applications, isLoading, error, clearError } = useApplications();
+  const { applications, isLoading, isRefreshing, loadError, reload } = useApplications();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
@@ -41,11 +42,7 @@ export default function Applications() {
 
   return (
     <View style={styles.container}>
-      {error ? (
-        <Text style={styles.error} onPress={clearError}>
-          {error} (tap to dismiss)
-        </Text>
-      ) : null}
+      {loadError ? <ErrorBanner message={loadError} onRetry={reload} /> : null}
 
       <SearchBar
         value={search}
@@ -65,8 +62,10 @@ export default function Applications() {
             }
           />
         )}
+        refreshing={isRefreshing}
+        onRefresh={reload}
         ListEmptyComponent={
-          applications.length === 0 ? (
+          loadError ? undefined : applications.length === 0 ? (
             <EmptyState
               title="No applications yet"
               message="Add your first internship application to start tracking."
@@ -91,12 +90,4 @@ export default function Applications() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background, padding: SPACING.md },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.background },
-  error: {
-    backgroundColor: "#fee2e2",
-    color: COLORS.danger,
-    padding: SPACING.sm,
-    borderRadius: 8,
-    marginBottom: SPACING.sm,
-    textAlign: "center",
-  },
 });
