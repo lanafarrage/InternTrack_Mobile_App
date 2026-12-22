@@ -1,15 +1,17 @@
-import { Stack, useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import PrimaryButton from "../components/PrimaryButton";
 import { COLORS, SPACING } from "../constants/theme";
+import { useAuth } from "../context/AuthContext";
 
 export default function Welcome() {
   const router = useRouter();
+  const { isLoggedIn, notice } = useAuth();
+
+  if (isLoggedIn) return <Redirect href="/dashboard" />;
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ headerShown: false }} />
-
       <View style={styles.hero}>
         <Text style={styles.logo}>InternTrack</Text>
         <Text style={styles.tagline}>Your Internship Journey, Organized.</Text>
@@ -19,6 +21,7 @@ export default function Welcome() {
       </View>
 
       <View style={{ gap: 12 }}>
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
         <PrimaryButton title="Log in" onPress={() => router.push("/login")} />
         <PrimaryButton
           title="Create account"
@@ -50,5 +53,6 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: SPACING.md,
   },
+  notice: { color: COLORS.danger, textAlign: "center", fontSize: 15 },
   description: { fontSize: 16, color: COLORS.textMuted, lineHeight: 24 },
 });

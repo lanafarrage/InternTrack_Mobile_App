@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
 import FormField from "../components/FormField";
@@ -6,10 +6,11 @@ import PrimaryButton from "../components/PrimaryButton";
 import { COLORS, SPACING } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { loginSchema } from "../schemas/loginSchema";
+import { toApiError } from "../services/apiClient";
 
 export default function Login() {
   const router = useRouter();
-  const { login } = useAuth();
+  const { login, isLoggedIn } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +21,6 @@ export default function Login() {
   async function handleLogin() {
     setLoginError("");
 
-    
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
       const fieldErrors = result.error.flatten().fieldErrors;
@@ -32,25 +32,24 @@ export default function Login() {
     }
     setErrors({});
 
-    
     setIsLoggingIn(true);
-    const success = await login(result.data.email, result.data.password);
-    setIsLoggingIn(false);
-
-    if (success) {
-      router.replace("/dashboard");
-    } else {
-      setLoginError("Incorrect email or password.");
+    try {
+      await login(result.data.email, result.data.password);
+    } catch (err) {
+      setLoginError(toApiError(err).message);
+    } finally {
+      setIsLoggingIn(false);
     }
   }
+
+  // True as soon as login() succeeds.
+  if (isLoggedIn) return <Redirect href="/dashboard" />;
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "Log in" }} />
-
       <View style={styles.form}>
         <Text style={styles.heading}>Welcome back</Text>
         <Text style={styles.subheading}>Log in to manage your applications.</Text>
@@ -78,7 +77,7 @@ export default function Login() {
         <PrimaryButton title="Log in" onPress={handleLogin} loading={isLoggingIn} />
 
         <Text style={styles.link} onPress={() => router.replace("/signup")}>
-          Don't have an account? Sign up
+          Don&apos;t have an account? Sign up
         </Text>
       </View>
     </KeyboardAvoidingView>

@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from "react-native";
 import FormField from "../components/FormField";
@@ -6,12 +6,13 @@ import PrimaryButton from "../components/PrimaryButton";
 import { COLORS, SPACING } from "../constants/theme";
 import { useAuth } from "../context/AuthContext";
 import { signupSchema } from "../schemas/signupSchema";
+import { toApiError } from "../services/apiClient";
 
 type Errors = { name?: string; email?: string; password?: string; confirmPassword?: string };
 
 export default function Signup() {
   const router = useRouter();
-  const { signup } = useAuth();
+  const { signup, isLoggedIn } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,22 +39,26 @@ export default function Signup() {
     setErrors({});
 
     setIsSaving(true);
-    const message = await signup(result.data.name, result.data.email, result.data.password);
-    setIsSaving(false);
-
-    if (message === null) {
-      router.replace("/dashboard");
-    } else {
-      setFormError(message);
+    try {
+      await signup(result.data.name, result.data.email, result.data.password);
+    } catch (err) {
+      // The API reports problems per field when it can, e.g. an email already in use.
+      const error = toApiError(err);
+      setErrors(error.fields);
+      if (Object.keys(error.fields).length === 0) setFormError(error.message);
+    } finally {
+      setIsSaving(false);
     }
   }
+
+  // True as soon as signup() succeeds.
+  if (isLoggedIn) return <Redirect href="/dashboard" />;
 
   return (
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Stack.Screen options={{ title: "Create account" }} />
       <ScrollView
         style={styles.flex}
         contentContainerStyle={styles.content}

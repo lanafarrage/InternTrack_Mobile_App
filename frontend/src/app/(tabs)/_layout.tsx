@@ -1,22 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect, Tabs, useRouter } from "expo-router";
+import { Tabs } from "expo-router";
 import { Pressable, Text } from "react-native";
 import { COLORS } from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 
 export default function TabsLayout() {
-  const router = useRouter();
-  const { isLoggedIn, logout } = useAuth();
-
-  
-  if (!isLoggedIn) {
-    return <Redirect href="/login" />;
-  }
-
-  function handleLogout() {
-    logout();
-    router.replace("/"); 
-  }
+  const { logout } = useAuth();
 
   return (
     <Tabs
@@ -27,7 +16,7 @@ export default function TabsLayout() {
         headerTintColor: COLORS.primary,
         headerTitleStyle: { fontWeight: "bold" },
         headerRight: () => (
-          <Pressable onPress={handleLogout} style={{ marginRight: 16 }}>
+          <Pressable onPress={() => logout()} accessibilityRole="button" style={{ marginRight: 16 }}>
             <Text style={{ color: COLORS.danger, fontWeight: "600" }}>Log out</Text>
           </Pressable>
         ),
