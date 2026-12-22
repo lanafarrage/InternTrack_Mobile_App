@@ -84,6 +84,7 @@ test("create, list, read and update", async () => {
   const bad = await call("POST", "/applications", { ...input, status: "Maybe", deadline: "2027-02-31" }, tokenA);
   assert.equal(bad.status, 400);
   assert.deepEqual(Object.keys(bad.json.error.fields).sort(), ["deadline", "status"]);
+  assert.match(bad.json.error.fields.deadline, /real date/);
 
   const created = await call("POST", "/applications", { ...input, userId: "someone-else" }, tokenA);
   assert.equal(created.status, 201);
